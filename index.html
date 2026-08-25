@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Bridge</title>
+<style>
+  :root{
+    --ink:#1b1b1f; --ink-soft:#54545c; --paper:#faf8f4; --paper-2:#f0ede6;
+    --line:#e2ddd2; --accent:#a8471f; --accent-soft:#f4e2d4; --good:#2f6b4f; --bad:#a3372e;
+    --mono: 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 28px;}
+  .disclaimer{background:var(--ink);color:#fff;font-size:12.5px;text-align:center;padding:8px 16px;letter-spacing:.02em;}
+  .disclaimer b{font-weight:600;}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(250,248,244,.92);backdrop-filter:blur(6px);
+      border-bottom:1px solid var(--line);}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;max-width:960px;}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.01em;}
+  .brand span{color:var(--accent);}
+  .navlinks{display:flex;gap:20px;font-size:13px;color:var(--ink-soft);flex-wrap:wrap;}
+  .navlinks a{color:inherit;text-decoration:none;}
+  .navlinks a:hover{color:var(--accent);}
+  .progress{height:2px;background:var(--accent);width:0%;position:fixed;top:0;left:0;z-index:60;transition:width .1s;}
+
+  header.hero{padding:88px 0 56px;max-width:960px;margin:0 auto;padding-left:28px;padding-right:28px;}
+  .eyebrow{font-size:12.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-weight:700;margin-bottom:18px;}
+  h1{font-family:var(--serif);font-size:42px;line-height:1.16;margin:0 0 20px;max-width:720px;}
+  .lede{font-size:18px;color:var(--ink-soft);max-width:640px;margin:0 0 32px;}
+  .byline{display:flex;gap:14px;align-items:center;font-size:13.5px;color:var(--ink-soft);flex-wrap:wrap;}
+  .byline .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-soft);}
+
+  .statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+            border:1px solid var(--line);margin-top:44px;border-radius:10px;overflow:hidden;}
+  .stat{background:var(--paper);padding:20px 18px;}
+  .stat .n{font-family:var(--serif);font-size:26px;color:var(--accent);}
+  .stat .l{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+
+  section{max-width:960px;margin:0 auto;padding:64px 28px;}
+  section.tight{padding-top:0;}
+  h2{font-family:var(--serif);font-size:28px;margin:0 0 8px;}
+  .kicker{font-size:12.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:700;margin-bottom:10px;}
+  p{font-size:16px;color:var(--ink-soft);max-width:680px;}
+  p.lead{font-size:17.5px;color:var(--ink);}
+
+  .callout{background:var(--paper-2);border-left:3px solid var(--accent);padding:18px 22px;border-radius:6px;
+            font-size:15px;color:var(--ink);max-width:680px;margin:22px 0;}
+  .callout b{color:var(--accent);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;}
+  .card h3{margin:0 0 8px;font-size:15px;}
+  .card p{font-size:14px;margin:0;}
+  .card .tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+             background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:20px;margin-bottom:10px;font-weight:700;}
+
+  .qcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13px;}
+  .qcard .q{font-weight:700;color:var(--ink);margin-bottom:8px;}
+  .qcard .row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e6e1d5;font-size:12.5px;color:var(--ink-soft);}
+  .qcard .row:last-child{border-bottom:none;}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .badge.ok{background:#e4f0e9;color:var(--good);}
+  .badge.warn{background:#fbe9e6;color:var(--bad);}
+  .badge.neutral{background:var(--paper-2);color:var(--ink-soft);}
+
+  /* options comparison */
+  .options{margin-top:30px;display:flex;flex-direction:column;gap:14px;}
+  .option{border:1px solid var(--line);border-radius:10px;background:#fff;padding:20px 22px;}
+  .option .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+  .option h3{margin:0;font-size:16px;}
+  .option .verdict{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 10px;border-radius:20px;white-space:nowrap;}
+  .verdict.no{background:#fbe9e6;color:var(--bad);}
+  .verdict.slow{background:#fdf1d8;color:#8a5a12;}
+  .verdict.yes{background:#e4f0e9;color:var(--good);}
+  .option .detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px;}
+  .option .detail div{font-size:13.5px;}
+  .option .detail b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:3px;}
+
+  .demo{margin-top:30px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;
+        box-shadow:0 12px 32px -18px rgba(27,27,31,.25);}
+  .demo-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);
+             background:var(--paper-2);flex-wrap:wrap;gap:10px;}
+  .demo-title{font-size:13px;font-weight:700;color:var(--ink-soft);}
+  .toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px;}
+  .toggle button{border:0;background:transparent;font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:16px;
+                  cursor:pointer;color:var(--ink-soft);font-family:inherit;}
+  .toggle button.active{background:var(--ink);color:#fff;}
+  .demo-body{padding:20px;min-height:300px;}
+
+  .state{display:none;}
+  .state.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .phonepage{border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:380px;margin:0 auto;background:#fff;}
+  .phonepage .pbar{background:var(--paper-2);padding:8px 14px;font-size:11px;color:var(--ink-soft);border-bottom:1px solid var(--line);}
+  .phonepage .pbody{padding:18px;}
+  .phonepage h4{margin:0 0 6px;font-size:15px;}
+  .phonepage p{font-size:12.5px;margin:0 0 10px;}
+  .phonepage .field{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--ink-soft);margin-bottom:8px;}
+  .phonepage .cta{background:var(--accent);color:#fff;text-align:center;padding:10px;border-radius:6px;font-size:12.5px;font-weight:700;margin-top:6px;}
+  .phonepage .block{height:10px;background:var(--paper-2);border-radius:4px;margin-bottom:8px;}
+
+  .flow{margin-top:34px;}
+  .flow svg{width:100%;height:auto;display:block;}
+  .flow-caption{font-size:12.5px;color:var(--ink-soft);text-align:center;margin-top:10px;}
+
+  .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:28px;}
+  .phase{border:1px solid var(--line);border-radius:10px;padding:20px;background:#fff;}
+  .phase .num{font-family:var(--serif);font-size:22px;color:var(--accent);}
+  .phase h4{margin:6px 0 10px;font-size:14.5px;}
+  .phase ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-soft);}
+  .phase li{margin-bottom:6px;}
+
+  .why-me{display:flex;gap:20px;margin-top:24px;}
+  .why-list{display:flex;flex-direction:column;gap:26px;}
+  .why-item .co{font-weight:700;font-size:13px;color:var(--accent);}
+  .why-item p{margin:4px 0 0;font-size:14.5px;}
+
+  .risk-list{display:flex;flex-direction:column;gap:14px;margin-top:24px;}
+  .risk{display:flex;gap:14px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:#fff;}
+  .risk .r-icon{font-size:13px;color:var(--accent);font-weight:700;min-width:22px;}
+  .risk p{margin:0;font-size:14px;}
+  .risk b{color:var(--ink);}
+
+  footer{max-width:960px;margin:0 auto;padding:60px 28px 90px;border-top:1px solid var(--line);}
+  footer p{font-size:13px;}
+  .fade-in{opacity:0;transform:translateY(14px);transition:opacity .5s ease, transform .5s ease;}
+  .fade-in.in{opacity:1;transform:none;}
+
+  @media (max-width:720px){
+    h1{font-size:30px;}
+    .statrow{grid-template-columns:repeat(2,1fr);}
+    .grid2{grid-template-columns:1fr;}
+    .grid4{grid-template-columns:repeat(2,1fr);}
+    .phases{grid-template-columns:1fr;}
+    .why-me{flex-direction:column;}
+    .option .detail{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="disclaimer">Independent case study for Aroundhome's Senior Product Manager, Customer Growth role — </b>, built from public research.</div>
+<div class="progress" id="progress"></div>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">Quote <span>Bridge</span></div>
+    <div class="navlinks">
+      <a href="#problem">Problem</a>
+      <a href="#options">Options</a>
+      <a href="#solution">Idea</a>
+      <a href="#demo">Demo</a>
+      <a href="#impact">Impact</a>
+      <a href="#plan">Plan</a>
+      <a href="#why-me">Why me</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <h1>AI can already answer "how much do solar panels cost." Can it still send that homeowner to Aroundhome?</h1>
+  <p class="lede">A look at what happens to a quote-comparison marketplace when the search result a homeowner used to click on turns into an answer they never click at all, and what I would actually build once I had ruled out the easy fixes.</p>
+
+  <div class="statrow">
+    <div class="stat"><div class="n">16,000+</div><div class="l">partner firms on Aroundhome</div></div>
+    <div class="stat"><div class="n">50+</div><div class="l">home service categories</div></div>
+    <div class="stat"><div class="n">€1B+</div><div class="l">brokered annually across the network</div></div>
+    <div class="stat"><div class="n">-58%</div><div class="l">clicks to the #1 organic result once an AI Overview appears (Ahrefs, Dec 2025)</div></div>
+  </div>
+</header>
+
+<section id="problem">
+  <div class="kicker">01 — The problem</div>
+  <h2>The whole funnel starts with a search. That search is changing.</h2>
+  <p class="lead">Aroundhome's model is simple and it works: a homeowner searches something like "solar panel cost Germany," lands on a page, fills in a short form, and gets matched to three vetted local firms. Aroundhome gets paid per qualified lead, not a cut of the job, so the entire business depends on that first click actually happening.</p>
+  <p>That click is getting harder to earn. Google's AI Overviews now answer exactly these kinds of questions directly on the results page, before anyone scrolls down to a link. Ahrefs tracked this across 300,000 keywords and found that once an AI Overview shows up, the page ranked first loses 58% of the clicks it used to get, and that gap has been widening, not shrinking. This is not a ranking problem. Aroundhome could hold the number one spot for "cost of new windows" and still lose most of the visit, because the answer already showed up above it.</p>
+
+  <div class="callout">Everything below is built from what is public about Aroundhome, not real internal traffic or lead data. Where I use a number that is not independently sourced, I say plainly that it is a guess.</div>
+
+  <div class="grid4" aria-hidden="true">
+    <div class="qcard">
+      <div class="q">"solar panel cost Germany"</div>
+      <div class="row"><span>AI Overview present</span><span class="badge warn">Yes</span></div>
+      <div class="row"><span>Names a marketplace</span><span class="badge warn">Rarely</span></div>
+      <div class="row"><span>Click-through</span><span class="badge warn">Falling</span></div>
+    </div>
+    <div class="qcard">
+      <div class="q">"how to compare heating quotes"</div>
+      <div class="row"><span>AI Overview present</span><span class="badge warn">Yes</span></div>
+      <div class="row"><span>Names a marketplace</span><span class="badge neutral">Sometimes</span></div>
+      <div class="row"><span>Click-through</span><span class="badge warn">Falling</span></div>
+    </div>
+    <div class="qcard">
+      <div class="q">"best window installer near me"</div>
+      <div class="row"><span>AI Overview present</span><span class="badge neutral">Sometimes</span></div>
+      <div class="row"><span>Names a marketplace</span><span class="badge ok">More often</span></div>
+      <div class="row"><span>Click-through</span><span class="badge ok">Holding up</span></div>
+    </div>
+    <div class="qcard">
+      <div class="q">"aroundhome vs myhammer"</div>
+      <div class="row"><span>AI Overview present</span><span class="badge neutral">Sometimes</span></div>
+      <div class="row"><span>Names a marketplace</span><span class="badge ok">Yes</span></div>
+      <div class="row"><span>Click-through</span><span class="badge ok">Holding up</span></div>
+    </div>
+  </div>
+  <p style="font-size:12.5px;margin-top:8px;">An illustrative pattern to show the shape of the problem, not a real audit of Aroundhome's search visibility.</p>
+</section>
+
+<section id="options" class="tight">
+  <div class="kicker">02 — Picking the right fix, not the trendy one</div>
+  <h2>More content was the first idea. It was not the right one.</h2>
+  <p class="lead">Before landing on anything, I laid out four ways to respond to this, roughly simplest to most involved, and tried to be honest about what each one does and does not solve.</p>
+
+  <div class="options">
+    <div class="option">
+      <div class="row1">
+        <h3>1. Publish more SEO content, more keywords, more pages</h3>
+        <span class="verdict no">Treats the wrong symptom</span>
+      </div>
+      <div class="detail">
+        <div><b>Fixes</b>Might improve ranking on pages that were not ranking well before.</div>
+        <div><b>Doesn't fix</b>Ranking is not the bottleneck anymore. Being first no longer guarantees a click, so writing more of what already was not converting mostly adds cost, not visits.</div>
+      </div>
+    </div>
+    <div class="option">
+      <div class="row1">
+        <h3>2. Shift the budget from organic to paid search</h3>
+        <span class="verdict slow">Real lever, wrong first move</span>
+      </div>
+      <div class="detail">
+        <div><b>Fixes</b>Buys back some of the visibility that organic search is losing, fast.</div>
+        <div><b>Doesn't fix</b>Gets more expensive every quarter as every competitor makes the same move, and does nothing to fix the underlying dependence on a channel that keeps shrinking.</div>
+      </div>
+    </div>
+    <div class="option">
+      <div class="row1">
+        <h3>3. Add structured data and schema markup across the site</h3>
+        <span class="verdict slow">Necessary, not sufficient</span>
+      </div>
+      <div class="detail">
+        <div><b>Fixes</b>Gives AI engines and search a clean, accurate version of Aroundhome's pricing and category data to draw from, which is the baseline requirement for being cited at all.</div>
+        <div><b>Doesn't fix</b>Being technically citable does not mean an AI answer will actually name Aroundhome, and it does nothing for the homeowner who does land on the site.</div>
+      </div>
+    </div>
+    <div class="option">
+      <div class="row1">
+        <h3>4. Become the source worth citing, and meet that visitor with a page built for someone who already knows the basics</h3>
+        <span class="verdict yes">Worth building, narrowly</span>
+      </div>
+      <div class="detail">
+        <div><b>Fixes</b>Gives Aroundhome a real shot at being the name an AI answer mentions, and stops wasting the visitor's patience once they do arrive, since they already asked the basic question somewhere else.</div>
+        <div><b>Doesn't fix</b>Cannot force an AI engine to link out, and needs real qualification testing so a faster page does not just mean a weaker lead.</div>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:24px;">My honest answer combines options 3 and 4: clean, structured, genuinely useful data as the foundation, and a landing experience that assumes the visitor already got the basic answer elsewhere and is ready to move straight to a quote. Not because structured data is fashionable, option 1 is throwing more pages at a problem that is not about page count, and option 2 buys time without fixing anything underneath it.</p>
+</section>
+
+<section id="solution">
+  <div class="kicker">03 — The idea</div>
+  <h2>Quote Bridge: the shortest path from an AI's answer to an actual quote</h2>
+  <p class="lead">Not a new marketing channel. It is two things working together: pricing and category data clean enough that an AI engine can quote it accurately, and a landing page that skips the primer a visitor no longer needs and goes straight to the two or three questions that get them matched.</p>
+
+  <div class="flow">
+    <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#a8471f"/>
+        </marker>
+      </defs>
+      <g font-family="-apple-system,Segoe UI,sans-serif" font-size="12" fill="#54545c">
+        <rect x="10" y="20" width="150" height="46" rx="8" fill="#fff" stroke="#e2ddd2"/>
+        <text x="85" y="48" text-anchor="middle" fill="#1b1b1f" font-weight="600">Category pricing data</text>
+        <rect x="10" y="86" width="150" height="46" rx="8" fill="#fff" stroke="#e2ddd2"/>
+        <text x="85" y="114" text-anchor="middle" fill="#1b1b1f" font-weight="600">Partner &amp; region coverage</text>
+        <rect x="10" y="152" width="150" height="46" rx="8" fill="#fff" stroke="#e2ddd2"/>
+        <text x="85" y="180" text-anchor="middle" fill="#1b1b1f" font-weight="600">Typical timelines &amp; ranges</text>
+      </g>
+      <path d="M160,43 C230,43 230,110 300,110" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M160,109 L300,109" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M160,175 C230,175 230,110 300,110" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <rect x="305" y="70" width="180" height="80" rx="10" fill="#a8471f"/>
+      <text x="395" y="100" text-anchor="middle" fill="#fff" font-weight="700" font-size="13" font-family="-apple-system,Segoe UI,sans-serif">Structured, citable</text>
+      <text x="395" y="118" text-anchor="middle" fill="#fff" font-weight="700" font-size="13" font-family="-apple-system,Segoe UI,sans-serif">answer source</text>
+      <text x="395" y="136" text-anchor="middle" fill="#f4e2d4" font-size="11" font-family="-apple-system,Segoe UI,sans-serif">schema markup + plain data feed</text>
+      <path d="M485,110 L560,110" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <rect x="565" y="55" width="150" height="46" rx="8" fill="#fff" stroke="#e2ddd2"/>
+      <text x="640" y="83" text-anchor="middle" fill="#1b1b1f" font-weight="600" font-size="12" font-family="-apple-system,Segoe UI,sans-serif">AI answer, cites Aroundhome</text>
+      <rect x="565" y="121" width="150" height="46" rx="8" fill="#fff" stroke="#e2ddd2"/>
+      <text x="640" y="144" text-anchor="middle" fill="#1b1b1f" font-weight="600" font-size="12" font-family="-apple-system,Segoe UI,sans-serif">Fast, intent-matched page</text>
+      <path d="M715,88 L790,110" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M715,144 L790,110" stroke="#a8471f" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+      <circle cx="815" cy="110" r="26" fill="#f4e2d4"/>
+      <text x="815" y="107" text-anchor="middle" font-size="10" fill="#a8471f" font-weight="700" font-family="-apple-system,Segoe UI,sans-serif">Quote</text>
+      <text x="815" y="119" text-anchor="middle" font-size="10" fill="#a8471f" font-weight="700" font-family="-apple-system,Segoe UI,sans-serif">request</text>
+    </svg>
+    <div class="flow-caption">It does not try to trick an AI engine into linking out. It earns the citation with genuinely accurate data, then makes sure the page behind it does not waste the visitor's time once they arrive.</div>
+  </div>
+</section>
+
+<section id="demo" class="tight">
+  <div class="kicker">04 — See it, don't just read about it</div>
+  <h2>Same visitor, two very different landings</h2>
+  <p>Flip between a typical category landing page today and what it would look like for a visitor who already got the basic answer from an AI engine and just wants to move. Every number below is made up, to show the shape of the idea, not real Aroundhome content.</p>
+
+  <div class="demo">
+    <div class="demo-head">
+      <div class="demo-title">Landing page for "solar panel cost Germany"</div>
+      <div class="toggle">
+        <button id="btn-before" class="active" onclick="showState('before')">Today (generic page)</button>
+        <button id="btn-after" onclick="showState('after')">With Quote Bridge</button>
+      </div>
+    </div>
+    <div class="demo-body">
+
+      <div id="state-before" class="state active">
+        <div class="phonepage">
+          <div class="pbar">aroundhome.de/solar</div>
+          <div class="pbody">
+            <h4>Everything about solar panels</h4>
+            <div class="block" style="width:100%"></div>
+            <div class="block" style="width:92%"></div>
+            <div class="block" style="width:96%"></div>
+            <div class="block" style="width:70%"></div>
+            <p style="margin-top:10px;">Long explainer covering how solar works, subsidies, panel types, installation steps, before the form even appears below the fold.</p>
+            <div class="cta">Learn more ↓</div>
+          </div>
+        </div>
+        <p style="font-size:13.5px;margin-top:14px;">The visitor already knows most of this, an AI engine just told them. They scroll past content built for someone earlier in the journey than they actually are, and some give up before reaching the form.</p>
+      </div>
+
+      <div id="state-after" class="state">
+        <div class="phonepage">
+          <div class="pbar">aroundhome.de/solar/quote</div>
+          <div class="pbody">
+            <h4>Get 3 solar quotes, no repeat of what you already know</h4>
+            <p>Typical range in your area: illustrative €8,000–€14,000. Two quick questions and we match you to vetted local installers.</p>
+            <div class="field">Postcode</div>
+            <div class="field">Roof size, rough estimate</div>
+            <div class="cta">Get matched to 3 installers</div>
+          </div>
+        </div>
+        <p style="font-size:13.5px;margin-top:14px;">Two fields, one clear action. Whatever brought them here already answered "what is this," so the page's only job is getting them to a quote before they lose interest.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section id="impact">
+  <div class="kicker">05 — Why this is worth building now</div>
+  <h2>A shrinking channel is worth defending before it shrinks further</h2>
+  <p class="lead">This is not a redesign for its own sake. It matters because the underlying channel is measurably losing clicks industry-wide, and a lead-gen marketplace that depends on organic search cannot just wait this out.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="tag">A guess, not a measurement</div>
+      <h3>Recovered visits</h3>
+      <p>If even a modest share of AI answers for high-intent categories start naming and linking Aroundhome, that is visits the current setup is losing today, not new demand created from nothing <i>(directional, not a Aroundhome-specific estimate)</i>.</p>
+    </div>
+    <div class="card">
+      <div class="tag">A guess, not a measurement</div>
+      <h3>Fewer drop-offs after the click</h3>
+      <p>A visitor who already knows the basics and lands on a two-field form should convert at a meaningfully higher rate than one facing a full explainer page first <i>(a reasonable assumption, would need Aroundhome's real funnel data to size)</i>.</p>
+    </div>
+  </div>
+  <p style="margin-top:22px;">I do not have Aroundhome's real search or funnel numbers, and I would not pretend to. What I do know, from the Ahrefs data above and general industry reporting through 2026, is that this is not a one-off dip. It is where organic acquisition is heading for every marketplace that depends on a click that used to be automatic.</p>
+</section>
+
+<section id="plan" class="tight">
+  <div class="kicker">06 — How I'd actually ship it</div>
+  <h2>90 days, not a full site rebuild</h2>
+  <div class="phases">
+    <div class="phase">
+      <div class="num">01</div>
+      <h4>Weeks 1–3 · Check the assumption</h4>
+      <ul>
+        <li>Audit current structured data coverage and how Aroundhome actually shows up (or does not) in AI answers for 15–20 high-intent queries</li>
+        <li>Sit with whoever owns SEO and content today to learn what has already been tried</li>
+        <li>Prototype one fast, intent-matched landing page against real funnel data for a single category before touching the rest of the site</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="num">02</div>
+      <h4>Weeks 4–9 · Build small, on purpose</h4>
+      <ul>
+        <li>Clean structured data for 3–5 pilot categories, nothing site-wide yet</li>
+        <li>One fast landing page per pilot category, A/B tested against the current page, not replacing it outright</li>
+        <li>Track qualified-lead rate, not just visits, so a faster page does not quietly become a weaker one</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="num">03</div>
+      <h4>Weeks 10–13 · Grow it or drop it</h4>
+      <ul>
+        <li>If citation visibility or qualified-lead rate genuinely improves, extend to more categories and regions</li>
+        <li>If it does not move either number, the cost was three weeks and five categories, not a site-wide rebuild</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="why-me">
+  <div class="kicker">07 — Why I'd build it this way</div>
+  <h2>I've done the unglamorous version of this before</h2>
+  <div class="why-me">
+    <div class="why-list">
+      <div class="why-item">
+        <div class="co">Soulspiti — a marketplace connecting producers and buyers</div>
+        <p>I noticed most traffic was arriving on mobile and converting at almost nothing, rebuilt the experience end to end, and lifted mobile conversion 175% within two weeks. I then ran a structured, high-volume testing program across the whole funnel that took overall conversion from 0.67% to 1.92% over 27 months, the same instinct this problem needs: find where visitors are actually being lost, and fix that specific step.</p>
+      </div>
+      <div class="why-item">
+        <div class="co">Soulspiti — AI tools in daily use</div>
+        <p>I use Cursor, Claude Code, and n8n every day to ship funnel and workflow changes myself, with a structured review step on anything AI-generated before it reaches a customer. Turning "AI opportunity" into a shipped, trustworthy change is already how I work, not a new skill I would be learning on the job.</p>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:26px;">Neither example is search-specific. Both are the same shape of problem: a funnel losing people at a specific, findable step, fixed by testing a narrow change rather than rebuilding everything at once.</p>
+</section>
+
+<section id="risks" class="tight">
+  <div class="kicker">08 — Where I could be wrong</div>
+  <h2>Honest risks, not a highlight reel</h2>
+  <div class="risk-list">
+    <div class="risk"><div class="r-icon">01</div><p><b>I'm reasoning from outside.</b> I found no public evidence of Aroundhome's current SEO or AI strategy, good or bad. It is entirely possible this work is already underway in a form I cannot see, which is exactly what the first three weeks exist to check.</p></div>
+    <div class="risk"><div class="r-icon">02</div><p><b>Being citable does not guarantee being cited.</b> An AI engine can read Aroundhome's structured data perfectly and still summarize the answer itself, or name a competitor instead. This investment can pay off in accuracy and still not move the click-through number, since that part is not under Aroundhome's control.</p></div>
+    <div class="risk"><div class="r-icon">03</div><p><b>A faster page can mean a weaker lead.</b> Aroundhome's whole value to partner firms is pre-qualification. If a two-field page converts more visits but sends worse-fit leads, that trades a search problem for a partner-trust problem, which is worse. Qualified-lead rate has to be the metric that matters, not raw form submissions.</p></div>
+    <div class="risk"><div class="r-icon">04</div><p><b>It would be easy to over-build the technical side.</b> The tempting version is a large structured-data platform covering every category and region at once. The version I would actually ship stays narrow on purpose, because a small pilot that clearly works beats a large one nobody has validated yet.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>This is a way of showing how I think through an ambiguous, structural shift in acquisition from the outside, not a claim to know Aroundhome's real search performance or internal data. Happy to go deeper on any part of it.</p>
+  <p><b>Vidhi Gupta</b> — <a href="https://mango-resonance-3bc.notion.site/Hi-I-am-Vidhi-Senior-Product-Manager-ba4c86e8297083f6810381d5aa727bb7" style="color:var(--accent);">Portfolio</a> · <a href="https://linkedin.com/in/vidhii7/" style="color:var(--accent);">LinkedIn</a></p>
+</footer>
+
+<script>
+  function showState(which){
+    document.getElementById('state-before').classList.toggle('active', which==='before');
+    document.getElementById('state-after').classList.toggle('active', which==='after');
+    document.getElementById('btn-before').classList.toggle('active', which==='before');
+    document.getElementById('btn-after').classList.toggle('active', which==='after');
+  }
+  window.addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+    document.getElementById('progress').style.width = pct + '%';
+  });
+  var els = document.querySelectorAll('section, header');
+  els.forEach(function(el){ el.classList.add('fade-in'); });
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); } });
+  }, {threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+</script>
+
+</body>
+</html>
